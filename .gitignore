@@ -1,0 +1,26 @@
+# Бинарники и артефакты сборки
+/bin/
+/dist/
+confaudit
+confaudit.exe
+*.exe
+*.exe~
+*.dll
+*.so
+*.dylib
+*.test
+
+# Покрытие тестов и бенчмарки
+*.out
+coverage.html
+
+# Переменные окружения и временные файлы
+.env
+*.tmp
+*.log
+
+# IDE и ОС
+.idea/
+.vscode/
+.DS_Store
+Thumbs.db

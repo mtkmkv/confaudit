@@ -1,8 +1,8 @@
 # Бинарники и артефакты сборки
 /bin/
 /dist/
-confaudit
-confaudit.exe
+/confaudit
+/confaudit.exe
 *.exe
 *.exe~
 *.dll

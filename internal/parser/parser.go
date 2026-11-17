@@ -41,7 +41,17 @@ func New() *Parser {
 
 // Регистрация декодера для указанного расширения файла конфигурации
 func (p *Parser) Register(format string, fn DecodeFunc) {
-	p.decoders[strings.ToLower(strings.TrimPrefix(format, "."))] = fn
+	p.decoders[normalizeExt(format)] = fn
+}
+
+// Проверка поддержки формата файла по его расширению
+func (p *Parser) Supports(filename string) bool {
+	ext := normalizeExt(filepath.Ext(filename))
+	if ext == "" {
+		return false
+	}
+	_, ok := p.decoders[ext]
+	return ok
 }
 
 // Декодирование конфигурации и разворачивание вложенной структуры в плоский срез Entry
@@ -71,7 +81,7 @@ func (p *Parser) Parse(data []byte, formatHint string) ([]Entry, error) {
 
 // Выбор декодера по расширению из formatHint или по содержимому данных
 func (p *Parser) resolveDecoder(trimmed []byte, formatHint string) (DecodeFunc, error) {
-	ext := strings.ToLower(strings.TrimPrefix(filepath.Ext(formatHint), "."))
+	ext := normalizeExt(filepath.Ext(formatHint))
 	if ext != "" {
 		fn, ok := p.decoders[ext]
 		if !ok {
@@ -84,6 +94,11 @@ func (p *Parser) resolveDecoder(trimmed []byte, formatHint string) (DecodeFunc, 
 		return p.decoders["json"], nil
 	}
 	return p.decoders["yaml"], nil
+}
+
+// Приведение имени формата или расширения к нижнему регистру без ведущей точки
+func normalizeExt(format string) string {
+	return strings.ToLower(strings.TrimPrefix(format, "."))
 }
 
 // Декодирование конфигурации в формате JSON

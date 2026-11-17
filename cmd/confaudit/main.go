@@ -30,7 +30,7 @@ func run(args []string, stdin io.Reader, stdout, stderr io.Writer) int {
 	fs.BoolVar(&useStdin, "stdin", false, "прочитать конфигурацию из стандартного потока ввода вместо файла")
 
 	fs.Usage = func() {
-		fmt.Fprintln(stderr, "Использование: confaudit [флаги] <путь-к-файлу>")
+		fmt.Fprintln(stderr, "Использование: confaudit [флаги] <путь-к-файлу-или-директории>")
 		fmt.Fprintln(stderr, "Флаги:")
 		fs.PrintDefaults()
 	}
@@ -42,50 +42,72 @@ func run(args []string, stdin io.Reader, stdout, stderr io.Writer) int {
 		return 2
 	}
 
+	p := parser.New()
+	a := auditor.New()
+
 	var (
-		data       []byte
-		sourceName string
-		err        error
+		report   auditor.Report
+		auditErr error
 	)
 
 	if useStdin {
-		sourceName = "stdin"
-		data, err = io.ReadAll(stdin)
+		data, err := io.ReadAll(stdin)
 		if err != nil {
 			fmt.Fprintf(stderr, "Ошибка чтения stdin: %v\n", err)
 			return 2
 		}
+
+		entries, err := p.Parse(data, "stdin")
+		if err != nil {
+			fmt.Fprintf(stderr, "Ошибка разбора конфигурации: %v\n", err)
+			return 2
+		}
+
+		report = a.Audit("stdin", entries)
 	} else {
 		if fs.NArg() < 1 {
-			fmt.Fprintln(stderr, "Ошибка: укажите путь к файлу конфигурации или используйте --stdin")
+			fmt.Fprintln(stderr, "Ошибка: укажите путь к файлу конфигурации или директории, либо используйте --stdin")
 			fs.Usage()
 			return 2
 		}
-		sourceName = fs.Arg(0)
-		data, err = os.ReadFile(sourceName)
+
+		sourceName := fs.Arg(0)
+		info, err := os.Stat(sourceName)
 		if err != nil {
-			fmt.Fprintf(stderr, "Ошибка чтения файла: %v\n", err)
+			fmt.Fprintf(stderr, "Ошибка доступа к пути: %v\n", err)
 			return 2
+		}
+
+		if info.IsDir() {
+			report, auditErr = a.AuditDir(sourceName, p)
+		} else {
+			data, err := os.ReadFile(sourceName)
+			if err != nil {
+				fmt.Fprintf(stderr, "Ошибка чтения файла: %v\n", err)
+				return 2
+			}
+
+			entries, err := p.Parse(data, sourceName)
+			if err != nil {
+				fmt.Fprintf(stderr, "Ошибка разбора конфигурации: %v\n", err)
+				return 2
+			}
+
+			report = a.AuditFile(sourceName, entries)
 		}
 	}
 
-	p := parser.New()
-	entries, err := p.Parse(data, sourceName)
-	if err != nil {
-		fmt.Fprintf(stderr, "Ошибка разбора конфигурации: %v\n", err)
-		return 2
-	}
-
-	a := auditor.New()
-	var report auditor.Report
-	if useStdin {
-		report = a.Audit(sourceName, entries)
-	} else {
-		report = a.AuditFile(sourceName, entries)
-	}
-
 	for _, f := range report.Findings {
-		fmt.Fprintf(stdout, "%s: [%s] %s\n  Рекомендация: %s\n", f.Severity, f.Path, f.Message, f.Recommendation)
+		if f.File != "" {
+			fmt.Fprintf(stdout, "[%s] %s: [%s] %s\n  Рекомендация: %s\n", f.File, f.Severity, f.Path, f.Message, f.Recommendation)
+		} else {
+			fmt.Fprintf(stdout, "%s: [%s] %s\n  Рекомендация: %s\n", f.Severity, f.Path, f.Message, f.Recommendation)
+		}
+	}
+
+	if auditErr != nil {
+		fmt.Fprintf(stderr, "Ошибки при анализе директории:\n%v\n", auditErr)
+		return 2
 	}
 
 	if !silent && report.HasFindingsAtOrAbove(domain.SeverityLow) {

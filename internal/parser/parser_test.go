@@ -6,6 +6,36 @@ import (
 	"testing"
 )
 
+// Проверка определения поддерживаемых форматов конфигурационных файлов по их имени и расширению
+func TestParser_Supports(t *testing.T) {
+	p := New()
+	p.Register(".env", func(data []byte) (any, error) { return nil, nil })
+
+	tests := []struct {
+		filename string
+		want     bool
+	}{
+		// Стандартные поддерживаемые расширения в разном регистре
+		{filename: "config.yaml", want: true},
+		{filename: "/etc/app/CONFIG.YML", want: true},
+		{filename: "settings.json", want: true},
+		// Пользовательский зарегистрированный формат
+		{filename: "prod.env", want: true},
+		// Неподдерживаемые форматы и файлы без расширения
+		{filename: "README.md", want: false},
+		{filename: "Makefile", want: false},
+		{filename: "", want: false},
+	}
+
+	for _, tt := range tests {
+		t.Run(tt.filename, func(t *testing.T) {
+			if got := p.Supports(tt.filename); got != tt.want {
+				t.Errorf("Supports(%q) = %v, want %v", tt.filename, got, tt.want)
+			}
+		})
+	}
+}
+
 // Проверка декодирования YAML/JSON, автоопределения формата из stdin и разворачивания вложенных структур
 func TestParser_Parse_FormatsAndFlattening(t *testing.T) {
 	p := New()

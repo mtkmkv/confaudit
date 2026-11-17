@@ -28,7 +28,23 @@ func writeTempConfig(t *testing.T, name, content string) string {
 	return path
 }
 
-// Проверка обработки флагов командной строки, чтения из файла и stdin, а также кодов возврата приложения
+// Создание временной директории с набором файлов конфигураций по относительным путям
+func writeTempConfigDir(t *testing.T, files map[string]string) string {
+	t.Helper()
+	root := t.TempDir()
+	for relPath, content := range files {
+		fullPath := filepath.Join(root, filepath.FromSlash(relPath))
+		if err := os.MkdirAll(filepath.Dir(fullPath), 0o750); err != nil {
+			t.Fatalf("failed to create dir for %s: %v", relPath, err)
+		}
+		if err := os.WriteFile(fullPath, []byte(content), 0o600); err != nil {
+			t.Fatalf("failed to write %s: %v", relPath, err)
+		}
+	}
+	return root
+}
+
+// Проверка обработки флагов командной строки, чтения из файла, директории и stdin, а также кодов возврата приложения
 func TestRun_FlagsAndExitCodes(t *testing.T) {
 	insecureYAML := "debug: true\ndb:\n  password: secret123\n"
 	cleanYAML := "debug: false\nserver:\n  host: 127.0.0.1\n"
@@ -37,6 +53,16 @@ func TestRun_FlagsAndExitCodes(t *testing.T) {
 	insecureFile := writeTempConfig(t, "insecure.yaml", insecureYAML)
 	cleanFile := writeTempConfig(t, "clean.yaml", cleanYAML)
 	invalidFile := writeTempConfig(t, "invalid.yaml", invalidYAML)
+
+	insecureDir := writeTempConfigDir(t, map[string]string{
+		"prod/db.yaml":     "db:\n  password: secret123\n",
+		"staging/app.json": `{"debug": true}`,
+		"README.md":        "password: secret123",
+	})
+	brokenDir := writeTempConfigDir(t, map[string]string{
+		"valid.yaml":  cleanYAML,
+		"broken.yaml": invalidYAML,
+	})
 
 	tests := []struct {
 		name           string
@@ -94,6 +120,32 @@ func TestRun_FlagsAndExitCodes(t *testing.T) {
 				"HIGH: [db.password]",
 			},
 		},
+		// Возврат кода 1 с указанием относительных путей файлов при аудите директории
+		{
+			name:     "directory with insecure configs returns exit code 1 and file prefixes",
+			args:     []string{insecureDir},
+			wantCode: 1,
+			wantStdoutSubs: []string{
+				"[prod/db.yaml] HIGH: [db.password]",
+				"[staging/app.json] LOW: [debug]",
+			},
+		},
+		// Возврат кода 0 при аудите директории с флагом тихого режима -s
+		{
+			name:     "directory with insecure configs and -s returns exit code 0",
+			args:     []string{insecureDir, "-s"},
+			wantCode: 0,
+			wantStdoutSubs: []string{
+				"[prod/db.yaml] HIGH: [db.password]",
+			},
+		},
+		// Возврат кода 2 при наличии некорректного файла конфигурации в директории
+		{
+			name:          "directory with invalid config file returns exit code 2",
+			args:          []string{brokenDir},
+			wantCode:      2,
+			wantStderrSub: "Ошибки при анализе директории",
+		},
 		// Возврат кода 1 при чтении уязвимой конфигурации из stdin
 		{
 			name:     "stdin flag with insecure config returns exit code 1",
@@ -136,12 +188,12 @@ func TestRun_FlagsAndExitCodes(t *testing.T) {
 			wantCode:      2,
 			wantStderrSub: "flag provided but not defined",
 		},
-		// Возврат кода 2 при указании несуществующего файла
+		// Возврат кода 2 при указании несуществующего пути
 		{
-			name:          "non-existent file returns exit code 2",
+			name:          "non-existent path returns exit code 2",
 			args:          []string{filepath.Join(t.TempDir(), "missing.yaml")},
 			wantCode:      2,
-			wantStderrSub: "Ошибка чтения",
+			wantStderrSub: "Ошибка доступа к пути",
 		},
 		// Возврат кода 2 при сбое чтения стандартного потока ввода
 		{

@@ -1,7 +1,13 @@
 package auditor
 
 import (
+	"errors"
+	"fmt"
+	"io/fs"
+	"os"
+	"path/filepath"
 	"sort"
+	"strings"
 
 	"github.com/mtkmkv/confaudit/internal/domain"
 	"github.com/mtkmkv/confaudit/internal/parser"
@@ -67,12 +73,83 @@ func (a *Auditor) Audit(target string, entries []parser.Entry) Report {
 	return buildReport(target, findings)
 }
 
+// Рекурсивный обход директории и аудит всех поддерживаемых файлов конфигурации
+func (a *Auditor) AuditDir(root string, p *parser.Parser) (Report, error) {
+	if p == nil {
+		p = parser.New()
+	}
+
+	var (
+		allFindings []domain.Finding
+		errs        []error
+	)
+
+	err := filepath.WalkDir(root, func(path string, d fs.DirEntry, walkErr error) error {
+		if walkErr != nil {
+			errs = append(errs, fmt.Errorf("%s: %w", path, walkErr))
+			if d != nil && d.IsDir() {
+				return filepath.SkipDir
+			}
+			return nil
+		}
+
+		if d.IsDir() {
+			name := d.Name()
+			if path != root && strings.HasPrefix(name, ".") && name != "." && name != ".." {
+				return filepath.SkipDir
+			}
+			return nil
+		}
+
+		if !p.Supports(d.Name()) {
+			return nil
+		}
+
+		relPath, err := filepath.Rel(root, path)
+		if err != nil {
+			relPath = path
+		}
+		displayPath := filepath.ToSlash(relPath)
+
+		data, err := os.ReadFile(path)
+		if err != nil {
+			errs = append(errs, fmt.Errorf("%s: ошибка чтения файла: %w", displayPath, err))
+			return nil
+		}
+
+		entries, err := p.Parse(data, path)
+		if err != nil {
+			errs = append(errs, fmt.Errorf("%s: ошибка разбора конфигурации: %w", displayPath, err))
+			return nil
+		}
+
+		fileReport := a.AuditFile(path, entries)
+		for _, f := range fileReport.Findings {
+			f.File = displayPath
+			if f.RuleID == filePermissionsRuleID {
+				f.Path = displayPath
+			}
+			allFindings = append(allFindings, f)
+		}
+
+		return nil
+	})
+	if err != nil {
+		errs = append(errs, err)
+	}
+
+	return buildReport(root, allFindings), errors.Join(errs...)
+}
+
 // Сортировка находок и формирование итогового отчёта со сводкой
 func buildReport(target string, findings []domain.Finding) Report {
 	sort.SliceStable(findings, func(i, j int) bool {
 		ri, rj := severityRank(findings[i].Severity), severityRank(findings[j].Severity)
 		if ri != rj {
 			return ri > rj
+		}
+		if findings[i].File != findings[j].File {
+			return findings[i].File < findings[j].File
 		}
 		if findings[i].Path != findings[j].Path {
 			return findings[i].Path < findings[j].Path

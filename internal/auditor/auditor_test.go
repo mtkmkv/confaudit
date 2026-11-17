@@ -1,6 +1,9 @@
 package auditor
 
 import (
+	"os"
+	"path/filepath"
+	"strings"
 	"testing"
 
 	"github.com/mtkmkv/confaudit/internal/domain"
@@ -24,7 +27,7 @@ func (s stubRule) Check(_ []parser.Entry) []domain.Finding {
 	return s.findings
 }
 
-// Проверка сортировки находок по критичности, пути и правилу, а также подсчёта сводки отчёта
+// Проверка сортировки находок по критичности, файлу, пути и правилу, а также подсчёта сводки отчёта
 func TestAuditor_Audit_SortingAndSummary(t *testing.T) {
 	r1 := stubRule{
 		id: "rule-b",
@@ -115,6 +118,71 @@ func TestAuditor_Audit_CleanConfig(t *testing.T) {
 
 	if report.Summary.Total != 0 || len(report.Findings) != 0 {
 		t.Fatalf("expected clean report, got: %+v", report)
+	}
+}
+
+// Проверка рекурсивного аудита директории с фильтрацией файлов, заполнением File и сбором ошибок
+func TestAuditor_AuditDir(t *testing.T) {
+	root := t.TempDir()
+
+	prodDir := filepath.Join(root, "prod")
+	stagingDir := filepath.Join(root, "staging")
+	hiddenDir := filepath.Join(root, ".git")
+	for _, d := range []string{prodDir, stagingDir, hiddenDir} {
+		if err := os.MkdirAll(d, 0o750); err != nil {
+			t.Fatalf("mkdir %s: %v", d, err)
+		}
+	}
+
+	writeFile := func(path, content string) {
+		t.Helper()
+		if err := os.WriteFile(path, []byte(content), 0o600); err != nil {
+			t.Fatalf("write %s: %v", path, err)
+		}
+	}
+
+	// Два файла с одинаковой критичностью HIGH для проверки сортировки по File (b.yaml vs a.yaml)
+	writeFile(filepath.Join(prodDir, "b.yaml"), "db:\n  password: secret123\n")
+	writeFile(filepath.Join(prodDir, "a.yaml"), "api_key: hardcode123\n")
+	writeFile(filepath.Join(stagingDir, "app.json"), `{"debug": true}`)
+	// Неподдерживаемый файл и скрытая директория должны игнорироваться
+	writeFile(filepath.Join(root, "README.md"), "password: secret123")
+	writeFile(filepath.Join(hiddenDir, "secret.yaml"), "password: secret123")
+
+	a := New()
+	report, err := a.AuditDir(root, nil)
+	if err != nil {
+		t.Fatalf("unexpected error for valid configs: %v", err)
+	}
+
+	if report.Target != root {
+		t.Errorf("got Target %q, want %q", report.Target, root)
+	}
+	if report.Summary.Total != 3 || report.Summary.High != 2 || report.Summary.Low != 1 {
+		t.Fatalf("unexpected summary: %+v", report.Summary)
+	}
+	if report.Findings[0].File != "prod/a.yaml" ||
+		report.Findings[1].File != "prod/b.yaml" ||
+		report.Findings[2].File != "staging/app.json" {
+		t.Errorf("unexpected finding files order: %+v", report.Findings)
+	}
+
+	// Проверка продолжения аудита при наличии битого файла конфигурации
+	writeFile(filepath.Join(root, "broken.yaml"), "debug: [unclosed")
+	report, err = a.AuditDir(root, parser.New())
+	if err == nil {
+		t.Fatal("expected parse error for broken.yaml, got nil")
+	}
+	if !strings.Contains(err.Error(), "broken.yaml") {
+		t.Errorf("error %q does not mention broken.yaml", err.Error())
+	}
+	if report.Summary.Total != 3 {
+		t.Errorf("expected valid files to still be audited, got total %d", report.Summary.Total)
+	}
+
+	// Проверка ошибки при передаче несуществующей директории
+	if _, err := a.AuditDir(filepath.Join(root, "non-existent"), nil); err == nil {
+		t.Fatal("expected error for non-existent directory, got nil")
 	}
 }
 

@@ -8,16 +8,20 @@ import (
 	"github.com/mtkmkv/confaudit/internal/parser"
 )
 
+// Правило обнаружения отключённого TLS/SSL, пропуска проверки сертификатов и незашифрованного HTTP
 type TLSRule struct{}
 
+// Конструктор
 func NewTLSRule() TLSRule {
 	return TLSRule{}
 }
 
+// Возврат уникального идентификатора правила
 func (TLSRule) ID() string {
 	return "insecure-tls"
 }
 
+// Проверка параметров конфигурации на наличие небезопасных настроек TLS/SSL и незашифрованных ссылок
 func (r TLSRule) Check(entries []parser.Entry) []domain.Finding {
 	var findings []domain.Finding
 
@@ -93,6 +97,7 @@ func (r TLSRule) Check(entries []parser.Entry) []domain.Finding {
 	return findings
 }
 
+// Проверка принадлежности ключа к флагам включения TLS/SSL
 func isTLSFlagKey(key string) bool {
 	switch key {
 	case "tls", "ssl", "enable_tls", "enable_ssl",
@@ -103,6 +108,7 @@ func isTLSFlagKey(key string) bool {
 	}
 }
 
+// Проверка принадлежности ключа к флагам отключения валидации TLS-сертификата
 func isSkipVerifyKey(key string) bool {
 	switch key {
 	case "insecure_skip_verify", "skip_tls_verify", "skip_ssl_verify", "insecure", "disable_ssl_verify":
@@ -112,6 +118,7 @@ func isSkipVerifyKey(key string) bool {
 	}
 }
 
+// Проверка принадлежности ключа к флагам обязательной проверки TLS-сертификата
 func isVerifyCertKey(key string) bool {
 	switch key {
 	case "verify_ssl", "verify_tls", "ssl_verify", "tls_verify":
@@ -121,6 +128,7 @@ func isVerifyCertKey(key string) bool {
 	}
 }
 
+// Проверка принадлежности ключа к параметрам версии протокола SSL/TLS
 func isTLSVersionKey(path, key string) bool {
 	switch key {
 	case "tls_version", "min_tls_version", "max_tls_version",
@@ -134,6 +142,7 @@ func isTLSVersionKey(path, key string) bool {
 	}
 }
 
+// Проверка версии протокола SSL/TLS на принадлежность к устаревшим и уязвимым (SSLv2/3, TLS 1.0/1.1)
 func isDeprecatedTLSVersion(val string) bool {
 	cleaned := strings.ToLower(strings.TrimSpace(val))
 	cleaned = strings.ReplaceAll(cleaned, " ", "")
@@ -150,6 +159,7 @@ func isDeprecatedTLSVersion(val string) bool {
 	}
 }
 
+// Проверка URL на использование незашифрованного HTTP для внешнего (не локального) домена
 func isPlainHTTPExternalURL(val string) bool {
 	lower := strings.ToLower(strings.TrimSpace(val))
 	if !strings.HasPrefix(lower, "http://") {

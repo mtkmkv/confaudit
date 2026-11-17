@@ -8,16 +8,20 @@ import (
 	"github.com/mtkmkv/confaudit/internal/parser"
 )
 
+// Правило обнаружения избыточных привилегий, запуска от root и небезопасных прав доступа
 type PermissionsRule struct{}
 
+// Конструктор
 func NewPermissionsRule() PermissionsRule {
 	return PermissionsRule{}
 }
 
+// Возврат уникального идентификатора правила
 func (PermissionsRule) ID() string {
 	return "excessive-permissions"
 }
 
+// Проверка параметров конфигурации на наличие избыточных прав доступа и привилегий
 func (r PermissionsRule) Check(entries []parser.Entry) []domain.Finding {
 	var findings []domain.Finding
 
@@ -102,6 +106,7 @@ func (r PermissionsRule) Check(entries []parser.Entry) []domain.Finding {
 	return findings
 }
 
+// Проверка принадлежности ключа к флагам привилегированного режима
 func isPrivilegedFlagKey(key string) bool {
 	switch key {
 	case "privileged", "allow_root", "run_as_root", "root", "is_admin", "super_admin":
@@ -111,6 +116,7 @@ func isPrivilegedFlagKey(key string) bool {
 	}
 }
 
+// Проверка принадлежности ключа к идентификаторам пользователя запуска сервиса
 func isUserIdentityKey(key string) bool {
 	switch key {
 	case "user", "run_as", "run_as_user", "process_user", "service_user", "owner", "uid":
@@ -120,6 +126,7 @@ func isUserIdentityKey(key string) bool {
 	}
 }
 
+// Проверка значения на соответствие учётной записи суперпользователя
 func isRootUser(val string) bool {
 	switch strings.ToLower(strings.TrimSpace(val)) {
 	case "root", "0", "administrator", "system", "nt authority\\system":
@@ -129,6 +136,7 @@ func isRootUser(val string) bool {
 	}
 }
 
+// Проверка значения маски прав доступа umask на равенство нулю
 func isZeroUmask(val string) bool {
 	cleaned := strings.TrimSpace(val)
 	if cleaned == "" {
@@ -138,6 +146,7 @@ func isZeroUmask(val string) bool {
 	return err == nil && parsed == 0
 }
 
+// Проверка принадлежности ключа к параметрам файловых прав доступа
 func isFileModeKey(key string) bool {
 	switch key {
 	case "permissions", "perm", "perms", "mode", "file_mode", "dir_mode", "chmod", "access_mode":
@@ -147,6 +156,7 @@ func isFileModeKey(key string) bool {
 	}
 }
 
+// Анализ восьмеричных прав доступа на избыточную открытость для других пользователей
 func checkOctalPermissions(path, val string) (domain.Severity, bool) {
 	cleaned := strings.TrimSpace(val)
 	if len(cleaned) < 3 || len(cleaned) > 4 {
@@ -179,6 +189,7 @@ func checkOctalPermissions(path, val string) (domain.Severity, bool) {
 	return "", false
 }
 
+// Проверка принадлежности ключа к областям доступа, ролям или привилегиям
 func isAccessScopeKey(key string) bool {
 	switch key {
 	case "permissions", "perm", "perms", "role", "roles", "scope", "scopes", "grants", "privileges", "access":
@@ -188,6 +199,7 @@ func isAccessScopeKey(key string) bool {
 	}
 }
 
+// Проверка значения на предоставление неограниченных wildcard-привилегий
 func isWildcardAccess(val string) bool {
 	cleaned := strings.ToLower(strings.TrimSpace(val))
 	switch cleaned {
@@ -198,6 +210,7 @@ func isWildcardAccess(val string) bool {
 	}
 }
 
+// Проверка принадлежности ключа к настройкам разрешённых источников CORS
 func isCORSOriginKey(key string) bool {
 	switch key {
 	case "allowed_origins", "allow_origins", "cors_origin", "cors_origins", "access_control_allow_origin", "origin":

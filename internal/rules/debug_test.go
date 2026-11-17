@@ -7,8 +7,10 @@ import (
 	"github.com/mtkmkv/confaudit/internal/parser"
 )
 
+// Проверка обнаружения включённого режима отладки, окружения разработки и избыточного уровня логирования
 func TestDebugRule_Check(t *testing.T) {
 	tests := []ruleTestCase{
+		// Уровень логирования debug в блоке log
 		{
 			name: "log.level debug",
 			entries: []parser.Entry{
@@ -17,6 +19,7 @@ func TestDebugRule_Check(t *testing.T) {
 			},
 			wantPaths: []string{"log.level"},
 		},
+		// Уровень логирования trace во вложенном блоке logger
 		{
 			name: "logger.level trace",
 			entries: []parser.Entry{
@@ -24,6 +27,7 @@ func TestDebugRule_Check(t *testing.T) {
 			},
 			wantPaths: []string{"app.logger.level"},
 		},
+		// Явные варианты ключей уровня логирования
 		{
 			name: "explicit log_level variants",
 			entries: []parser.Entry{
@@ -34,6 +38,7 @@ func TestDebugRule_Check(t *testing.T) {
 			},
 			wantPaths: []string{"a.log_level", "b.loglevel", "c.logging_level", "d.logging-level"},
 		},
+		// Флаги отладки с различными истинными типами значений
 		{
 			name: "debug keys with all truthy types",
 			entries: []parser.Entry{
@@ -55,6 +60,7 @@ func TestDebugRule_Check(t *testing.T) {
 				"server.DEBUG",
 			},
 		},
+		// Режим разработки или отладки в параметрах окружения
 		{
 			name: "environment and mode keys",
 			entries: []parser.Entry{
@@ -72,6 +78,7 @@ func TestDebugRule_Check(t *testing.T) {
 				"app.app-env",
 			},
 		},
+		// Несколько срабатываний режима отладки в одном конфиге
 		{
 			name: "multiple debug findings in one config",
 			entries: []parser.Entry{
@@ -81,6 +88,7 @@ func TestDebugRule_Check(t *testing.T) {
 			},
 			wantPaths: []string{"app.env", "server.debug", "log.level"},
 		},
+		// Безопасные значения и нерелевантные ключи
 		{
 			name: "safe and non-matching values",
 			entries: []parser.Entry{

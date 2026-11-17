@@ -7,16 +7,20 @@ import (
 	"github.com/mtkmkv/confaudit/internal/parser"
 )
 
+// Правило обнаружения криптографически слабых или устаревших алгоритмов шифрования и хеширования
 type WeakCryptoRule struct{}
 
+// Конструктор
 func NewWeakCryptoRule() WeakCryptoRule {
 	return WeakCryptoRule{}
 }
 
+// Возврат уникального идентификатора правила
 func (WeakCryptoRule) ID() string {
 	return "weak-crypto"
 }
 
+// Проверка криптографических параметров конфигурации на использование нестойких алгоритмов
 func (r WeakCryptoRule) Check(entries []parser.Entry) []domain.Finding {
 	var findings []domain.Finding
 
@@ -45,6 +49,7 @@ func (r WeakCryptoRule) Check(entries []parser.Entry) []domain.Finding {
 	return findings
 }
 
+// Проверка принадлежности ключа к настройкам шифрования, хеширования или подписи
 func isCryptoKey(path, key string) bool {
 	switch key {
 	case "algorithm", "alg", "hash", "hash_algorithm", "hash_algo", "hashing",
@@ -74,6 +79,7 @@ func isCryptoKey(path, key string) bool {
 	return false
 }
 
+// Проверка принадлежности значения алгоритма к списку слабых или устаревших криптографических схем
 func isWeakCryptoValue(val string) bool {
 	cleaned := strings.ToLower(strings.TrimSpace(val))
 	cleaned = strings.ReplaceAll(cleaned, "-", "")

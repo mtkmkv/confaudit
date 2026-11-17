@@ -14,10 +14,12 @@ type ruleTestCase struct {
 	wantSeverities []domain.Severity
 }
 
+// Формирование тестового элемента конфигурации
 func entry(path, key string, val any) parser.Entry {
 	return parser.Entry{Path: path, Key: key, Value: val}
 }
 
+// Запуск набора табличных тестов для переданного правила
 func runRuleTests(t *testing.T, rule Rule, wantSeverity domain.Severity, tests []ruleTestCase) {
 	t.Helper()
 

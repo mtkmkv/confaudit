@@ -8,19 +8,23 @@ import (
 	"github.com/mtkmkv/confaudit/internal/rules"
 )
 
+// Заглушка правила аудита для модульного тестирования сортировки и агрегации отчёта
 type stubRule struct {
 	id       string
 	findings []domain.Finding
 }
 
+// Возврат идентификатора правила-заглушки
 func (s stubRule) ID() string {
 	return s.id
 }
 
+// Возврат заранее заданного списка находок
 func (s stubRule) Check(_ []parser.Entry) []domain.Finding {
 	return s.findings
 }
 
+// Проверка сортировки находок по критичности, пути и правилу, а также подсчёта сводки отчёта
 func TestAuditor_Audit_SortingAndSummary(t *testing.T) {
 	r1 := stubRule{
 		id: "rule-b",
@@ -74,6 +78,7 @@ func TestAuditor_Audit_SortingAndSummary(t *testing.T) {
 	}
 }
 
+// Интеграционная проверка инициализации аудитора со стандартным набором правил по умолчанию
 func TestAuditor_Audit_DefaultRulesIntegration(t *testing.T) {
 	a := New()
 
@@ -96,6 +101,7 @@ func TestAuditor_Audit_DefaultRulesIntegration(t *testing.T) {
 	}
 }
 
+// Проверка формирования пустого отчёта при аудите безопасной конфигурации
 func TestAuditor_Audit_CleanConfig(t *testing.T) {
 	a := New(rules.DefaultRules()...)
 
@@ -112,6 +118,7 @@ func TestAuditor_Audit_CleanConfig(t *testing.T) {
 	}
 }
 
+// Проверка определения наличия находок на заданном или более высоком уровне критичности
 func TestReport_HasFindingsAtOrAbove(t *testing.T) {
 	tests := []struct {
 		name     string
@@ -119,36 +126,42 @@ func TestReport_HasFindingsAtOrAbove(t *testing.T) {
 		min      domain.Severity
 		want     bool
 	}{
+		// Отсутствие находок в отчёте
 		{
 			name:     "empty findings returns false",
 			findings: nil,
 			min:      domain.SeverityLow,
 			want:     false,
 		},
+		// Соответствие находки уровня LOW порогу LOW
 		{
 			name:     "low finding satisfies low threshold",
 			findings: []domain.Finding{{Severity: domain.SeverityLow}},
 			min:      domain.SeverityLow,
 			want:     true,
 		},
+		// Несоответствие находки уровня LOW порогу MEDIUM
 		{
 			name:     "low finding does not satisfy medium threshold",
 			findings: []domain.Finding{{Severity: domain.SeverityLow}},
 			min:      domain.SeverityMedium,
 			want:     false,
 		},
+		// Соответствие находки уровня MEDIUM порогу MEDIUM
 		{
 			name:     "medium finding satisfies medium threshold",
 			findings: []domain.Finding{{Severity: domain.SeverityMedium}},
 			min:      domain.SeverityMedium,
 			want:     true,
 		},
+		// Соответствие находки уровня HIGH максимальному порогу
 		{
 			name:     "high finding satisfies any threshold",
 			findings: []domain.Finding{{Severity: domain.SeverityHigh}},
 			min:      domain.SeverityHigh,
 			want:     true,
 		},
+		// Совпадение любой находки при передаче неизвестного порога с нулевым рангом
 		{
 			name:     "unknown threshold rank 0 matches any finding",
 			findings: []domain.Finding{{Severity: domain.SeverityLow}},

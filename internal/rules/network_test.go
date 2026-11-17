@@ -7,8 +7,10 @@ import (
 	"github.com/mtkmkv/confaudit/internal/parser"
 )
 
+// Проверка обнаружения привязки сервиса ко всем сетевым интерфейсам и учёта сетевых ограничений
 func TestBindAllRule_Check(t *testing.T) {
 	tests := []ruleTestCase{
+		// Прямые ключи сетевого интерфейса с wildcard-адресами
 		{
 			name: "exact bind keys with wildcard addresses",
 			entries: []parser.Entry{
@@ -38,6 +40,7 @@ func TestBindAllRule_Check(t *testing.T) {
 				"server.interface",
 			},
 		},
+		// Ключи с сетевыми суффиксами и в формате kebab-case
 		{
 			name: "bind key suffixes and kebab-case",
 			entries: []parser.Entry{
@@ -55,6 +58,7 @@ func TestBindAllRule_Check(t *testing.T) {
 				"public_address",
 			},
 		},
+		// Использование 0.0.0.0 при наличии сетевого ограничения в том же блоке
 		{
 			name: "0.0.0.0 with network restriction in same block is allowed",
 			entries: []parser.Entry{
@@ -67,6 +71,7 @@ func TestBindAllRule_Check(t *testing.T) {
 			},
 			wantPaths: nil,
 		},
+		// Отсутствие влияния сетевых ограничений из соседнего блока конфигурации
 		{
 			name: "restriction in sibling block does not exempt unrestricted service",
 			entries: []parser.Entry{
@@ -76,6 +81,7 @@ func TestBindAllRule_Check(t *testing.T) {
 			},
 			wantPaths: []string{"public.host"},
 		},
+		// Локальные или конкретные IP-адреса, нерелевантные ключи и некорректные значения
 		{
 			name: "safe local/specific IPs, non-bind keys and empty values",
 			entries: []parser.Entry{

@@ -8,16 +8,20 @@ import (
 	"github.com/mtkmkv/confaudit/internal/parser"
 )
 
+// Правило обнаружения привязки сервиса ко всем сетевым интерфейсам без сетевых ограничений
 type BindAllRule struct{}
 
+// Конструктор
 func NewBindAllRule() BindAllRule {
 	return BindAllRule{}
 }
 
+// Возврат уникального идентификатора правила
 func (BindAllRule) ID() string {
 	return "bind-all-interfaces"
 }
 
+// Проверка сетевых адресов прослушивания на использование wildcard-интерфейсов
 func (r BindAllRule) Check(entries []parser.Entry) []domain.Finding {
 	var findings []domain.Finding
 	restrictedPrefixes := collectRestrictedPrefixes(entries)
@@ -47,6 +51,7 @@ func (r BindAllRule) Check(entries []parser.Entry) []domain.Finding {
 	return findings
 }
 
+// Проверка принадлежности ключа к параметрам сетевого адреса или интерфейса прослушивания
 func isBindKey(key string) bool {
 	switch key {
 	case "host", "bind", "bind_address", "bind_addr",
@@ -65,6 +70,7 @@ func isBindKey(key string) bool {
 	return false
 }
 
+// Проверка адреса на привязку ко всем интерфейсам (0.0.0.0, ::, *)
 func isWildcardBindAddress(val string) bool {
 	cleaned := strings.TrimSpace(val)
 	if cleaned == "" {
@@ -83,6 +89,7 @@ func isWildcardBindAddress(val string) bool {
 	return host == "" || host == "0.0.0.0" || host == "::" || host == "*"
 }
 
+// Сбор родительских путей блоков конфигурации с заданными ограничениями доступа по IP
 func collectRestrictedPrefixes(entries []parser.Entry) map[string]bool {
 	prefixes := make(map[string]bool)
 
@@ -100,6 +107,7 @@ func collectRestrictedPrefixes(entries []parser.Entry) map[string]bool {
 	return prefixes
 }
 
+// Проверка принадлежности ключа к списку разрешённых IP-адресов или подсетей
 func isRestrictionKey(key string) bool {
 	switch key {
 	case "allowed_ips", "allow_ips", "ip_whitelist", "whitelist", "allow_list", "allowlist", "cidr", "allowed_cidrs":
@@ -109,6 +117,7 @@ func isRestrictionKey(key string) bool {
 	}
 }
 
+// Извлечение родительского пути из полного пути параметра конфигурации
 func parentPath(path string) string {
 	idx := strings.LastIndex(path, ".")
 	if idx == -1 {
@@ -117,6 +126,7 @@ func parentPath(path string) string {
 	return path[:idx]
 }
 
+// Проверка наличия сетевых ограничений в том же блоке конфигурации
 func hasNetworkRestriction(path string, restrictedPrefixes map[string]bool) bool {
 	return restrictedPrefixes[parentPath(path)]
 }

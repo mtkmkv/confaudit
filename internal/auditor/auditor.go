@@ -8,6 +8,7 @@ import (
 	"github.com/mtkmkv/confaudit/internal/rules"
 )
 
+// Сводная статистика находок по уровням критичности
 type Summary struct {
 	Total  int
 	High   int
@@ -15,12 +16,14 @@ type Summary struct {
 	Low    int
 }
 
+// Итоговый отчёт аудита конфигурации со списком находок и статистикой
 type Report struct {
 	Target   string
 	Findings []domain.Finding
 	Summary  Summary
 }
 
+// Проверка наличия находок с уровнем критичности не ниже заданного порога
 func (r Report) HasFindingsAtOrAbove(minSeverity domain.Severity) bool {
 	minRank := severityRank(minSeverity)
 	for _, f := range r.Findings {
@@ -31,10 +34,12 @@ func (r Report) HasFindingsAtOrAbove(minSeverity domain.Severity) bool {
 	return false
 }
 
+// Оркестратор проверки параметров конфигурации по набору правил безопасности
 type Auditor struct {
 	rules []rules.Rule
 }
 
+// Конструктор
 func New(r ...rules.Rule) *Auditor {
 	if len(r) == 0 {
 		r = rules.DefaultRules()
@@ -50,6 +55,7 @@ func New(r ...rules.Rule) *Auditor {
 	return &Auditor{rules: copied}
 }
 
+// Запуск проверки развёрнутых параметров конфигурации всеми активными правилами
 func (a *Auditor) Audit(target string, entries []parser.Entry) Report {
 	var findings []domain.Finding
 
@@ -58,6 +64,11 @@ func (a *Auditor) Audit(target string, entries []parser.Entry) Report {
 		findings = append(findings, ruleFindings...)
 	}
 
+	return buildReport(target, findings)
+}
+
+// Сортировка находок и формирование итогового отчёта со сводкой
+func buildReport(target string, findings []domain.Finding) Report {
 	sort.SliceStable(findings, func(i, j int) bool {
 		ri, rj := severityRank(findings[i].Severity), severityRank(findings[j].Severity)
 		if ri != rj {
@@ -89,6 +100,7 @@ func (a *Auditor) Audit(target string, entries []parser.Entry) Report {
 	}
 }
 
+// Преобразование уровня критичности в числовой ранг для сортировки и сравнения
 func severityRank(s domain.Severity) int {
 	switch s {
 	case domain.SeverityHigh:

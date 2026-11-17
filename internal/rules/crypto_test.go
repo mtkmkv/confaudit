@@ -7,8 +7,10 @@ import (
 	"github.com/mtkmkv/confaudit/internal/parser"
 )
 
+// Проверка обнаружения слабых алгоритмов хеширования, устаревших симметричных шифров, режима ECB и нестойкой подписи JWT
 func TestWeakCryptoRule_Check(t *testing.T) {
 	tests := []ruleTestCase{
+		// Использование слабых алгоритмов хеширования
 		{
 			name: "weak hash algorithms",
 			entries: []parser.Entry{
@@ -30,6 +32,7 @@ func TestWeakCryptoRule_Check(t *testing.T) {
 				"data.hash",
 			},
 		},
+		// Использование устаревших симметричных шифров и режима ECB
 		{
 			name: "weak symmetric ciphers and ECB mode",
 			entries: []parser.Entry{
@@ -53,6 +56,7 @@ func TestWeakCryptoRule_Check(t *testing.T) {
 				"crypto.cipher_suite",
 			},
 		},
+		// Использование небезопасных алгоритмов подписи JWT и контекстных ключей
 		{
 			name: "insecure JWT signing algorithms and contextual keys",
 			entries: []parser.Entry{
@@ -72,6 +76,7 @@ func TestWeakCryptoRule_Check(t *testing.T) {
 				"hash.type",
 			},
 		},
+		// Стойкие криптографические алгоритмы, некриптографические ключи и пустые значения
 		{
 			name: "strong algorithms, non-crypto keys and empty values",
 			entries: []parser.Entry{

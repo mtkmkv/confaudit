@@ -7,8 +7,10 @@ import (
 	"github.com/mtkmkv/confaudit/internal/parser"
 )
 
+// Проверка обнаружения отключённого TLS/SSL, пропуска валидации сертификатов, устаревших протоколов и незашифрованного HTTP
 func TestTLSRule_Check(t *testing.T) {
 	tests := []ruleTestCase{
+		// Явное отключение шифрования TLS/SSL
 		{
 			name: "explicitly disabled TLS/SSL flags",
 			entries: []parser.Entry{
@@ -34,6 +36,7 @@ func TestTLSRule_Check(t *testing.T) {
 				"web.https",
 			},
 		},
+		// Отключение проверки подлинности сертификата
 		{
 			name: "disabled certificate verification",
 			entries: []parser.Entry{
@@ -59,6 +62,7 @@ func TestTLSRule_Check(t *testing.T) {
 				"client.tls_verify",
 			},
 		},
+		// Использование устаревших версий протоколов SSL/TLS
 		{
 			name: "deprecated SSL/TLS protocol versions",
 			entries: []parser.Entry{
@@ -98,6 +102,7 @@ func TestTLSRule_Check(t *testing.T) {
 				domain.SeverityMedium,
 			},
 		},
+		// Использование незашифрованного HTTP для внешних ресурсов
 		{
 			name: "plain HTTP for external URLs",
 			entries: []parser.Entry{
@@ -116,6 +121,7 @@ func TestTLSRule_Check(t *testing.T) {
 				domain.SeverityMedium,
 			},
 		},
+		// Комбинация уязвимостей уровней HIGH и MEDIUM в одном конфиге
 		{
 			name: "mixed HIGH and MEDIUM findings in one config",
 			entries: []parser.Entry{
@@ -125,6 +131,7 @@ func TestTLSRule_Check(t *testing.T) {
 			wantPaths:      []string{"server.tls", "upstream.min_tls_version"},
 			wantSeverities: []domain.Severity{domain.SeverityHigh, domain.SeverityMedium},
 		},
+		// Безопасные настройки TLS, актуальные версии протоколов, локальный HTTP и нерелевантные ключи
 		{
 			name: "safe TLS settings, modern versions, local HTTP and non-TLS versions",
 			entries: []parser.Entry{

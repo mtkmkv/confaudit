@@ -13,18 +13,22 @@ import (
 	"gopkg.in/yaml.v3"
 )
 
+// Отдельный параметр конфигурации в развёрнутом виде
 type Entry struct {
 	Path  string
 	Key   string
 	Value any
 }
 
+// Функция декодирования сырых байтов конфигурации в древовидную структуру значений
 type DecodeFunc func(data []byte) (any, error)
 
+// Разбор файлов конфигураций поддерживаемых форматов в плоский список Entry
 type Parser struct {
 	decoders map[string]DecodeFunc
 }
 
+// Конструктор
 func New() *Parser {
 	p := &Parser{
 		decoders: make(map[string]DecodeFunc, 3),
@@ -35,10 +39,12 @@ func New() *Parser {
 	return p
 }
 
+// Регистрация декодера для указанного расширения файла конфигурации
 func (p *Parser) Register(format string, fn DecodeFunc) {
 	p.decoders[strings.ToLower(strings.TrimPrefix(format, "."))] = fn
 }
 
+// Декодирование конфигурации и разворачивание вложенной структуры в плоский срез Entry
 func (p *Parser) Parse(data []byte, formatHint string) ([]Entry, error) {
 	trimmed := bytes.TrimSpace(data)
 	if len(trimmed) == 0 {
@@ -63,6 +69,7 @@ func (p *Parser) Parse(data []byte, formatHint string) ([]Entry, error) {
 	return entries, nil
 }
 
+// Выбор декодера по расширению из formatHint или по содержимому данных
 func (p *Parser) resolveDecoder(trimmed []byte, formatHint string) (DecodeFunc, error) {
 	ext := strings.ToLower(strings.TrimPrefix(filepath.Ext(formatHint), "."))
 	if ext != "" {
@@ -79,6 +86,7 @@ func (p *Parser) resolveDecoder(trimmed []byte, formatHint string) (DecodeFunc, 
 	return p.decoders["yaml"], nil
 }
 
+// Декодирование конфигурации в формате JSON
 func decodeJSON(data []byte) (any, error) {
 	var root any
 	if err := json.Unmarshal(data, &root); err != nil {
@@ -87,6 +95,7 @@ func decodeJSON(data []byte) (any, error) {
 	return root, nil
 }
 
+// Декодирование конфигурации в формате YAML
 func decodeYAML(data []byte) (any, error) {
 	var root any
 	if err := yaml.Unmarshal(data, &root); err != nil {
@@ -95,6 +104,7 @@ func decodeYAML(data []byte) (any, error) {
 	return root, nil
 }
 
+// Рекурсивный обход узлов конфигурации и формирование плоского списка Entry с путями через точку
 func flatten(prefix, key string, node any, out *[]Entry) {
 	switch v := node.(type) {
 	case map[string]any:

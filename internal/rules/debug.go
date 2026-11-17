@@ -7,16 +7,20 @@ import (
 	"github.com/mtkmkv/confaudit/internal/parser"
 )
 
+// Правило проверки включённого режима отладки и избыточного уровня логирования
 type DebugRule struct{}
 
+// Конструктор
 func NewDebugRule() DebugRule {
 	return DebugRule{}
 }
 
+// Возврат уникального идентификатора правила
 func (DebugRule) ID() string {
 	return "debug-mode"
 }
 
+// Проверка параметров конфигурации на наличие признаков режима отладки
 func (r DebugRule) Check(entries []parser.Entry) []domain.Finding {
 	var findings []domain.Finding
 
@@ -69,9 +73,10 @@ func (r DebugRule) Check(entries []parser.Entry) []domain.Finding {
 	return findings
 }
 
+// Проверка принадлежности ключа к настройкам уровня логирования
 func isLogLevelKey(key, pathLower string) bool {
 	if key == "log_level" || key == "loglevel" || key == "logging_level" {
 		return true
 	}
 	return key == "level" && strings.Contains(pathLower, "log")
-}	
+}

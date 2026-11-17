@@ -8,16 +8,20 @@ import (
 	"github.com/mtkmkv/confaudit/internal/parser"
 )
 
+// Правило поиска паролей, токенов и секретных ключей в открытом виде
 type SecretRule struct{}
 
+// Конструктор
 func NewSecretRule() SecretRule {
 	return SecretRule{}
 }
 
+// Возврат уникального идентификатора правила
 func (SecretRule) ID() string {
 	return "plain-text-secret"
 }
 
+// Проверка параметров конфигурации и строк подключения на наличие открытых секретов
 func (r SecretRule) Check(entries []parser.Entry) []domain.Finding {
 	var findings []domain.Finding
 
@@ -54,6 +58,7 @@ func (r SecretRule) Check(entries []parser.Entry) []domain.Finding {
 	return findings
 }
 
+// Проверка принадлежности имени ключа к чувствительным полям (пароли, токены, секреты)
 func isSecretKey(key string) bool {
 	switch key {
 	case "password", "passwd", "pwd",
@@ -75,6 +80,7 @@ func isSecretKey(key string) bool {
 	return false
 }
 
+// Проверка использования подстановки переменной окружения или ссылки на менеджер секретов
 func isSafePlaceholder(val string) bool {
 	lower := strings.ToLower(strings.TrimSpace(val))
 
@@ -94,6 +100,7 @@ func isSafePlaceholder(val string) bool {
 	return false
 }
 
+// Проверка принадлежности строкового значения к логическим литералам true или false
 func isBoolLiteral(val string) bool {
 	switch strings.ToLower(strings.TrimSpace(val)) {
 	case "true", "false":
@@ -103,6 +110,7 @@ func isBoolLiteral(val string) bool {
 	}
 }
 
+// Проверка наличия незамаскированного пароля в строке подключения (URL/DSN)
 func hasEmbeddedURLPassword(val string) bool {
 	if !strings.Contains(val, "://") || !strings.Contains(val, "@") {
 		return false

@@ -6,6 +6,7 @@ import (
 	"testing"
 )
 
+// Проверка декодирования YAML/JSON, автоопределения формата из stdin и разворачивания вложенных структур
 func TestParser_Parse_FormatsAndFlattening(t *testing.T) {
 	p := New()
 
@@ -15,6 +16,7 @@ func TestParser_Parse_FormatsAndFlattening(t *testing.T) {
 		formatHint string
 		want       []Entry
 	}{
+		// Разбор YAML с вложенными объектами, массивами и скалярными типами
 		{
 			name: "YAML with nested objects, arrays and scalar types",
 			data: `
@@ -45,6 +47,7 @@ services:
 				{Path: "services[0].port", Key: "port", Value: 9000},
 			},
 		},
+		// Обработка расширения YML в верхнем регистре
 		{
 			name:       "YML extension uppercase",
 			data:       "app:\n  mode: dev\n",
@@ -53,6 +56,7 @@ services:
 				{Path: "app.mode", Key: "mode", Value: "dev"},
 			},
 		},
+		// Разбор JSON-объекта с вложенностью и массивами
 		{
 			name:       "JSON object",
 			data:       `{"db": {"password": "secret", "retries": 3}, "tags": ["prod", "eu"]}`,
@@ -64,6 +68,7 @@ services:
 				{Path: "tags[1]", Key: "tags", Value: "eu"},
 			},
 		},
+		// Автоопределение JSON-объекта при чтении из stdin
 		{
 			name:       "stdin auto-detection for JSON object",
 			data:       `  {"debug": false}  `,
@@ -72,6 +77,7 @@ services:
 				{Path: "debug", Key: "debug", Value: false},
 			},
 		},
+		// Автоопределение JSON-массива при пустой подсказке формата
 		{
 			name:       "stdin auto-detection for JSON array",
 			data:       `[{"host": "0.0.0.0"}]`,
@@ -80,6 +86,7 @@ services:
 				{Path: "[0].host", Key: "host", Value: "0.0.0.0"},
 			},
 		},
+		// Автоопределение YAML при чтении из stdin
 		{
 			name:       "stdin auto-detection for YAML",
 			data:       "server:\n  tls: false\n",
@@ -88,6 +95,7 @@ services:
 				{Path: "server.tls", Key: "tls", Value: false},
 			},
 		},
+		// Разбор YAML с нестроковыми ключами словаря
 		{
 			name:       "YAML with non-string map keys",
 			data:       "ports:\n  8080: http\n  8443: https\n",
@@ -112,6 +120,7 @@ services:
 	}
 }
 
+// Проверка регистрации пользовательского декодера для нестандартного расширения файла
 func TestParser_RegisterCustomFormat(t *testing.T) {
 	p := New()
 	p.Register(".env", func(data []byte) (any, error) {
@@ -139,6 +148,7 @@ func TestParser_RegisterCustomFormat(t *testing.T) {
 	}
 }
 
+// Проверка обработки ошибок при пустых данных, неподдерживаемых форматах и синтаксических сбоях
 func TestParser_Parse_Errors(t *testing.T) {
 	p := New()
 
@@ -148,36 +158,42 @@ func TestParser_Parse_Errors(t *testing.T) {
 		formatHint string
 		wantErrSub string
 	}{
+		// Передача пустого или состоящего из пробелов содержимого
 		{
 			name:       "empty input",
 			data:       "   \n\t  ",
 			formatHint: "config.yaml",
 			wantErrSub: "пустой файл конфигурации",
 		},
+		// YAML-документ, содержащий только комментарии
 		{
 			name:       "comments only YAML yields nil root",
 			data:       "# just a comment\n# nothing else\n",
 			formatHint: "config.yaml",
 			wantErrSub: "конфигурация не содержит данных",
 		},
+		// Корневой узел JSON со значением null
 		{
 			name:       "null JSON root",
 			data:       "null",
 			formatHint: "config.json",
 			wantErrSub: "конфигурация не содержит данных",
 		},
+		// Передача файла с незарегистрированным расширением
 		{
 			name:       "unsupported extension",
 			data:       "key = 'value'",
 			formatHint: "config.toml",
 			wantErrSub: "неподдерживаемый формат конфигурации",
 		},
+		// Синтаксическая ошибка при разборе JSON
 		{
 			name:       "malformed JSON",
 			data:       `{"debug": }`,
 			formatHint: "config.json",
 			wantErrSub: "ошибка разбора JSON",
 		},
+		// Синтаксическая ошибка при разборе YAML
 		{
 			name:       "malformed YAML",
 			data:       "server:\n  port: [unclosed",

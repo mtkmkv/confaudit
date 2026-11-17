@@ -5,6 +5,7 @@ import (
 	"strings"
 )
 
+// Уровень критичности обнаруженной проблемы безопасности
 type Severity string
 
 const (
@@ -13,6 +14,7 @@ const (
 	SeverityHigh   Severity = "HIGH"
 )
 
+// Преобразование уровня критичности в числовой ранг для сравнения и сортировки
 func (s Severity) Rank() int {
 	switch s {
 	case SeverityHigh:
@@ -26,6 +28,7 @@ func (s Severity) Rank() int {
 	}
 }
 
+// Описание отдельной уязвимости или проблемы безопасности, выявленной при аудите
 type Finding struct {
 	RuleID         string   `json:"rule_id"`
 	Severity       Severity `json:"severity"`
@@ -35,6 +38,7 @@ type Finding struct {
 	File           string   `json:"file,omitempty"`
 }
 
+// Форматирование находки в человекочитаемую строку для вывода в консоль
 func (f Finding) String() string {
 	msg := strings.TrimSuffix(strings.TrimSpace(f.Message), ".")
 	rec := strings.TrimSuffix(strings.TrimSpace(f.Recommendation), ".")

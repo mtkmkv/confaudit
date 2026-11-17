@@ -7,8 +7,10 @@ import (
 	"github.com/mtkmkv/confaudit/internal/parser"
 )
 
+// Проверка обнаружения паролей, токенов, секретных ключей в открытом виде и встроенных паролей в URL/DSN
 func TestSecretRule_Check(t *testing.T) {
 	tests := []ruleTestCase{
+		// Прямые ключи паролей и секретов
 		{
 			name: "all exact password and secret keys",
 			entries: []parser.Entry{
@@ -34,6 +36,7 @@ func TestSecretRule_Check(t *testing.T) {
 				"i.clientsecret",
 			},
 		},
+		// Прямые ключи API-ключей и токенов в различных регистрах и форматах написания
 		{
 			name: "all exact api and token keys including kebab and uppercase",
 			entries: []parser.Entry{
@@ -67,6 +70,7 @@ func TestSecretRule_Check(t *testing.T) {
 				"m.TOKEN",
 			},
 		},
+		// Составные ключи с суффиксами секретных параметров
 		{
 			name: "all secret suffixes",
 			entries: []parser.Entry{
@@ -90,6 +94,7 @@ func TestSecretRule_Check(t *testing.T) {
 				"service-password",
 			},
 		},
+		// Встроенные в строки подключения URL и DSN незамаскированные пароли
 		{
 			name: "embedded passwords in URL and DSN strings",
 			entries: []parser.Entry{
@@ -103,6 +108,7 @@ func TestSecretRule_Check(t *testing.T) {
 				"broker.uri",
 			},
 		},
+		// Числовые значения секретов и строки со знаком доллара, не являющиеся переменными
 		{
 			name: "numeric secret value and non-placeholder dollar string",
 			entries: []parser.Entry{
@@ -111,6 +117,7 @@ func TestSecretRule_Check(t *testing.T) {
 			},
 			wantPaths: []string{"pin.password", "r.dollar_with_space"},
 		},
+		// Безопасные подстановки переменных, пустые значения, логические флаги и URL без открытых паролей
 		{
 			name: "safe placeholders, empty values, boolean flags and safe URLs",
 			entries: []parser.Entry{

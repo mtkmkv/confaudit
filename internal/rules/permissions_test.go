@@ -7,8 +7,10 @@ import (
 	"github.com/mtkmkv/confaudit/internal/parser"
 )
 
+// Проверка обнаружения привилегированного режима, запуска от root, небезопасных прав доступа, масок umask и политик CORS
 func TestPermissionsRule_Check(t *testing.T) {
 	tests := []ruleTestCase{
+		// Флаги привилегированного режима и запуск от имени суперпользователя
 		{
 			name: "privileged flags and root user execution",
 			entries: []parser.Entry{
@@ -32,6 +34,7 @@ func TestPermissionsRule_Check(t *testing.T) {
 				"file.owner",
 			},
 		},
+		// Права доступа с возможностью записи для всех пользователей и нулевая маска umask
 		{
 			name: "world-writable file modes and zero umask",
 			entries: []parser.Entry{
@@ -51,6 +54,7 @@ func TestPermissionsRule_Check(t *testing.T) {
 				"worker.umask",
 			},
 		},
+		// Права доступа с возможностью чтения для всех пользователей на чувствительных путях
 		{
 			name: "world-readable permissions on sensitive paths",
 			entries: []parser.Entry{
@@ -70,6 +74,7 @@ func TestPermissionsRule_Check(t *testing.T) {
 				domain.SeverityMedium,
 			},
 		},
+		// Неограниченные wildcard-привилегии доступа и открытые источники CORS
 		{
 			name: "wildcard access scopes, grants and CORS",
 			entries: []parser.Entry{
@@ -100,6 +105,7 @@ func TestPermissionsRule_Check(t *testing.T) {
 				domain.SeverityMedium,
 			},
 		},
+		// Безопасные права доступа, непривилегированные пользователи, ограниченный CORS и невосьмеричные режимы
 		{
 			name: "safe permissions, non-root users, restricted CORS and non-octal modes",
 			entries: []parser.Entry{

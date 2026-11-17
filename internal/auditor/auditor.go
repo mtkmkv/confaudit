@@ -31,9 +31,9 @@ type Report struct {
 
 // Проверка наличия находок с уровнем критичности не ниже заданного порога
 func (r Report) HasFindingsAtOrAbove(minSeverity domain.Severity) bool {
-	minRank := severityRank(minSeverity)
+	minRank := minSeverity.Rank()
 	for _, f := range r.Findings {
-		if severityRank(f.Severity) >= minRank {
+		if f.Severity.Rank() >= minRank {
 			return true
 		}
 	}
@@ -144,7 +144,7 @@ func (a *Auditor) AuditDir(root string, p *parser.Parser) (Report, error) {
 // Сортировка находок и формирование итогового отчёта со сводкой
 func buildReport(target string, findings []domain.Finding) Report {
 	sort.SliceStable(findings, func(i, j int) bool {
-		ri, rj := severityRank(findings[i].Severity), severityRank(findings[j].Severity)
+		ri, rj := findings[i].Severity.Rank(), findings[j].Severity.Rank()
 		if ri != rj {
 			return ri > rj
 		}
@@ -174,19 +174,5 @@ func buildReport(target string, findings []domain.Finding) Report {
 		Target:   target,
 		Findings: findings,
 		Summary:  summary,
-	}
-}
-
-// Преобразование уровня критичности в числовой ранг для сортировки и сравнения
-func severityRank(s domain.Severity) int {
-	switch s {
-	case domain.SeverityHigh:
-		return 3
-	case domain.SeverityMedium:
-		return 2
-	case domain.SeverityLow:
-		return 1
-	default:
-		return 0
 	}
 }

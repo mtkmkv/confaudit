@@ -1,0 +1,15 @@
+services:
+  go-env:
+    image: golang:1.26-alpine
+    container_name: confaudit-env
+    working_dir: /app
+    volumes:
+      - .:/app
+      - go-mod-cache:/go/pkg/mod
+    ports:
+      - "8081:8081"
+      - "9091:9091"
+    command: go run cmd/server/main.go
+
+volumes:
+  go-mod-cache:

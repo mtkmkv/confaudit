@@ -18,11 +18,12 @@ import (
 	"github.com/mtkmkv/confaudit/internal/transport/http/handlers"
 )
 
-// mockAuditService имитирует слой бизнес-логики для изоляции тестов HTTP-хендлера.
+// Структура мока сервиса аудита для тестирования HTTP-хендлера
 type mockAuditService struct {
 	auditContentFunc func(ctx context.Context, content []byte, format string) (auditor.Report, error)
 }
 
+// Реализация метода интерфейса AuditService для мока
 func (m *mockAuditService) AuditContent(ctx context.Context, content []byte, format string) (auditor.Report, error) {
 	if m.auditContentFunc != nil {
 		return m.auditContentFunc(ctx, content, format)
@@ -30,6 +31,7 @@ func (m *mockAuditService) AuditContent(ctx context.Context, content []byte, for
 	return auditor.Report{}, nil
 }
 
+// Тест основного HTTP-хендлера аудита конфигураций
 func TestAuditHandler_Audit(t *testing.T) {
 	tests := []struct {
 		name           string
@@ -108,14 +110,14 @@ func TestAuditHandler_Audit(t *testing.T) {
 			body:           `{"content": "debug: true"`,
 			mockSetup:      func() *mockAuditService { return &mockAuditService{} },
 			wantStatus:     http.StatusBadRequest,
-			wantErrContain: "некорректный JSON",
+			wantErrContain: "некорректный запрос",
 		},
 		{
 			name:           "неизвестное поле в JSON",
 			body:           `{"content":"debug: false","extra_field":123}`,
 			mockSetup:      func() *mockAuditService { return &mockAuditService{} },
 			wantStatus:     http.StatusBadRequest,
-			wantErrContain: "некорректный JSON",
+			wantErrContain: "некорректный запрос",
 		},
 		{
 			name:           "пустой content (ошибка валидации DTO)",

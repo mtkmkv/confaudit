@@ -107,8 +107,8 @@ make run-server
 
 После запуска доступны следующие интерфейсы:
 
-- **REST API:** `http://localhost:8080`
-- **gRPC API:** `localhost:9090`
+- **REST API:** `http://localhost:8081`
+- **gRPC API:** `localhost:9091`
 
 ## REST API
 
@@ -123,16 +123,16 @@ POST /api/v1/audit
 Полный адрес:
 
 ```text
-http://localhost:8080/api/v1/audit
+http://localhost:8081/api/v1/audit
 ```
 
 **Пример запроса:**
 
 ```bash
-curl -X POST http://localhost:8080/api/v1/audit \
+curl -X POST http://localhost:8081/api/v1/audit \
   -H "Content-Type: application/json" \
   -d '{
-    "content": "server:\n  port: 8080\n  debug: true\n  password: \"12345\"",
+    "content": "server:\n  port: 8081\n  debug: true\n  password: \"12345\"",
     "format": "yaml"
   }'
 ```
@@ -180,15 +180,15 @@ curl -X POST http://localhost:8080/api/v1/audit \
 
 Помимо REST API, ConfAudit поддерживает взаимодействие через gRPC.
 
-gRPC-сервер работает на порту `9090` и поддерживает стандартную gRPC Reflection, что позволяет использовать инструменты для динамического изучения доступных сервисов и методов.
+gRPC-сервер работает на порту `9091` и поддерживает стандартную gRPC Reflection, что позволяет использовать инструменты для динамического изучения доступных сервисов и методов.
 
 **Пример запроса через grpcurl:**
 
 ```bash
 grpcurl -plaintext -d '{
-  "content": "server:\n  port: 8080\n  debug: true\n  password: \"12345\"",
+  "content": "server:\n  port: 8081\n  debug: true\n  password: \"12345\"",
   "format": "yaml"
-}' localhost:9090 audit.v1.AuditService/Audit
+}' localhost:9091 audit.v1.AuditService/Audit
 ```
 
 ## Тестирование
